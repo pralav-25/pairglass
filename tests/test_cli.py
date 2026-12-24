@@ -71,6 +71,23 @@ class CLITests(unittest.TestCase):
             self.assertEqual(result, 2, err)
             self.assertFalse(target.exists())
 
+    def test_nested_destinations_preserve_existing_report(self):
+        for parent_flag, child_flag in (("--json", "--markdown"), ("--markdown", "--json")):
+            with self.subTest(parent=parent_flag), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                target = root / "audit.html"
+                target.write_text("previous report")
+                parent = root / "results"
+                child = parent / "daily" / "report"
+                result, _, err = self.call([
+                    "demo", "-o", str(target), parent_flag, str(parent), child_flag, str(child),
+                ])
+                self.assertEqual(result, 2)
+                self.assertEqual(target.read_text(), "previous report")
+                self.assertFalse(parent.exists())
+                self.assertIn("cannot also be a directory", err)
+                self.assertIn(str(child), err)
+
     def test_different_ids_rejected_without_report(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

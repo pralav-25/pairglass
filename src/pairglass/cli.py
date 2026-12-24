@@ -82,6 +82,15 @@ def _write_reports(outputs: list[tuple[Path, str]], protected: list[Path]) -> No
         if destination.is_dir():
             raise ValueError(f"Output is a directory: {destination}")
         destinations.append(destination)
+
+    resolved = {path.resolve(): path for path in destinations}
+    for path, destination in resolved.items():
+        for parent in path.parents:
+            if parent in resolved:
+                raise ValueError(
+                    f"Report output {resolved[parent]} cannot also be a directory for {destination}"
+                )
+
     staged: list[tuple[Path, Path]] = []
     try:
         for destination, content in outputs:
